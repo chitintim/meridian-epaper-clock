@@ -1,0 +1,40 @@
+# Local agent instructions and private notes
+.claude/
+CLAUDE.md
+AGENTS.md
+AGENTS.local.md
+*PRIVATE*
+*private-notes*
+notes.local.*
+FOR_SUPPORT_SESSION.md
+HANDOFF*.md
+
+# PlatformIO and generated files
+.pio/
+build/
+dist/
+local.ini
+*.bin
+*.elf
+*.log
+*.ppm
+
+# Dependencies and virtual environments
+node_modules/
+.venv/
+venv/
+
+# Secrets and machine-local configuration
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+credentials.*
+
+# OS and editor files
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
