@@ -55,7 +55,7 @@ inline int wholeDegrees(int tenthC) {
   return tenthC < 0 && w != 0 ? -w : w;
 }
 
-constexpr int64_t kLastGoodMaxAgeSec = 3 * 3600;
+constexpr int64_t kLastGoodMaxAgeSec = 7 * 3600;
 inline Reading lastGood(const Reading& fresh, const Reading& cached, int64_t now) {
   if (fresh.ok) return fresh;
   const int64_t age = now - cached.epoch;

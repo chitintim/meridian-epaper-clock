@@ -15,6 +15,7 @@ inline int batteryPctFromMv(int mv) {
   }
   return 0;
 }
+inline int batteryDisplayPct(int pct) { return pct <= 0 ? 0 : pct >= 100 ? 100 : ((pct + 2) / 5) * 5; }
 inline int batteryMvFromPinMv(int pinMv) { return pinMv * 2; }
 inline int medianOf(const int* v, int n) {
   int t[16]; if (n > 16) n = 16;

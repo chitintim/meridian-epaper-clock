@@ -88,8 +88,8 @@ The UTC offset is independent of weather location. Hong Kong is `+8`. Fixed UTC 
 - The RTC keeps time while the ESP32 deep-sleeps.
 - A minute wake writes both the complete previous image and the complete new image to the panel controller, then refreshes only the clock window. This prevents random pixels outside the window.
 - Weather, indoor readings, and battery changes use separate top and bottom regional windows with the same old/new image rebase.
-- A full refresh occurs after flashing or settings, when panel history is unknown, and periodically to clear ghosting.
-- Weather is fetched hourly; regular panel maintenance wakes occur every 30 minutes by day and hourly at night.
+- Full refreshes occur after flashing or settings, when panel history is unknown, and every six hours on a scheduled `:00` / `:30` wake. Minute wakes never promote themselves to full refreshes.
+- Weather is fetched hourly. Indoor readings are sampled hourly by day and every six hours at night; battery is displayed in 5% steps.
 - Wi-Fi is turned off between requests.
 
 Actual battery life depends on signal quality, temperature, and the battery’s condition.

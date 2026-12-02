@@ -77,8 +77,8 @@ constexpr Rect kRegionClock = {168, 48, 632, 168};
 constexpr Rect kRegionPeriodClock = {16, 48, 784, 168};
 constexpr Rect kRegionDynamicTop = {0, 0, kWidth, 48};
 constexpr Rect kRegionDynamicBottom = {0, 224, kWidth, 256};
-constexpr int kMonoFullEverySec = 30 * 60;
-constexpr int kMonoMaxPartials = 30;
+constexpr int kMonoFullEverySec = 6 * 3600;
+constexpr int kMonoMaxPartials = 0;
 constexpr int kLongSleepSec = 45 * 60;
 
 struct PartHashes {

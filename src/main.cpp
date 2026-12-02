@@ -23,7 +23,7 @@ using namespace plat;
 
 namespace {
 
-constexpr uint32_t kMagic = 0x484B4301;
+constexpr uint32_t kMagic = 0x4D455243;
 struct RtcState {
   uint32_t magic;
   eink::Ledger ledger;
@@ -37,7 +37,10 @@ struct RtcState {
   int indoorTenthC;
   int16_t indoorRh;
   int64_t indoorEpoch;
-  uint8_t previous[sizeof(mc::ScreenModel)];
+  int64_t lastIndoorSampleEpoch;
+  int drawnBattery;
+  char drawnClock[12];
+  char drawnPeriod[12];
 };
 static_assert(std::is_trivially_default_constructible<RtcState>::value, "RTC state must stay trivial");
 RTC_DATA_ATTR RtcState g_rt;
@@ -55,8 +58,20 @@ uint32_t g_lastKey = 0;
 void (*g_busyHook)() = nullptr;
 
 int64_t nowEpoch() { return rtc::epoch(); }
-mc::ScreenModel previousModel() { mc::ScreenModel m; memcpy(&m, g_rt.previous, sizeof m); return m; }
-void rememberModel(const mc::ScreenModel& m) { memcpy(g_rt.previous, &m, sizeof m); }
+mc::ScreenModel currentModel(int batteryOverride = -2);
+mc::ScreenModel* g_previousWake = nullptr;
+mc::ScreenModel previousModel() {
+  if (g_previousWake) return *g_previousWake;
+  mc::ScreenModel m = currentModel(g_rt.drawnBattery);
+  m.clockText = g_rt.drawnClock;
+  m.periodZh = g_rt.drawnPeriod;
+  return m;
+}
+void rememberModel(const mc::ScreenModel& m) {
+  g_rt.drawnBattery = m.batteryPct;
+  snprintf(g_rt.drawnClock, sizeof g_rt.drawnClock, "%s", m.clockText.c_str());
+  snprintf(g_rt.drawnPeriod, sizeof g_rt.drawnPeriod, "%s", m.periodZh.c_str());
+}
 
 void loadWeather() {
   Preferences p;
@@ -78,6 +93,7 @@ void readIndoor() {
     if (!fresh.ok) { rt::hw::i2cRecover(); delay(20); }
   }
   fresh.epoch = nowEpoch();
+  if (fresh.epoch > 0) g_rt.lastIndoorSampleEpoch = fresh.epoch;
   rt::sht4x::Reading cached;
   cached.ok = g_rt.indoorOk; cached.tenthC = g_rt.indoorTenthC; cached.rhPct = g_rt.indoorRh; cached.epoch = g_rt.indoorEpoch;
   const rt::sht4x::Reading shown = rt::sht4x::lastGood(fresh, cached, fresh.epoch);
@@ -91,10 +107,10 @@ void readIndoor() {
   }
 }
 
-mc::ScreenModel currentModel() {
+mc::ScreenModel currentModel(int batteryOverride) {
   mc::ScreenModel m = g_haveWeather ? g_cachedWeather : mc::ScreenModel();
   m.calm.indoorZh = g_cachedWeather.calm.indoorZh;
-  m.batteryPct = rt::batteryPctFromMv(rt::hw::batteryMv());
+  m.batteryPct = batteryOverride == -2 ? rt::batteryDisplayPct(rt::batteryPctFromMv(rt::hw::batteryMv())) : batteryOverride;
   const int64_t now = nowEpoch();
   m.clockKnown = now >= mc::kMinValidEpoch;
   if (m.clockKnown) {
@@ -252,6 +268,14 @@ int64_t nextRegular(int64_t now) {
   const int period = (localHour(now) >= 22 || localHour(now) < 7) ? 3600 : 1800;
   return (now / period + 1) * period;
 }
+void maybeReadIndoor(bool regularWake) {
+  const int64_t now = nowEpoch();
+  if (g_rt.lastIndoorSampleEpoch == 0) { readIndoor(); return; }
+  if (!regularWake || now <= 0) return;
+  const int hour = localHour(now);
+  const int interval = (hour >= 22 || hour < 7) ? 6 * 3600 : 3600;
+  if (now < g_rt.lastIndoorSampleEpoch || now - g_rt.lastIndoorSampleEpoch >= interval) readIndoor();
+}
 [[noreturn]] void sleepUntil(int64_t target, bool minute) {
   const int64_t now = nowEpoch();
   int64_t seconds = target - now;
@@ -283,14 +307,19 @@ void setup() {
   Serial.printf("\nMeridian e-paper clock | wake %d | keys 0x%02x\n", (int)cause, rt::hw::keyMask());
 
   if (!fresh && g_rt.minuteActive && cause == ESP_SLEEP_WAKEUP_TIMER && wakeKeys == 0 && nowEpoch() < g_rt.regularAt - 20 && g_rt.ledger.valid) {
-    readIndoor();
     minuteWake();
     sleepNextMinute();
   }
   g_rt.minuteActive = 0;
   g_rt.regularAt = nextRegular(nowEpoch());
   loadWeather();
-  readIndoor();
+  if (g_rt.ledger.valid) {
+    if (!g_previousWake) g_previousWake = new mc::ScreenModel();
+    *g_previousWake = currentModel(g_rt.drawnBattery);
+    g_previousWake->clockText = g_rt.drawnClock;
+    g_previousWake->periodZh = g_rt.drawnPeriod;
+  }
+  maybeReadIndoor(cause == ESP_SLEEP_WAKEUP_TIMER);
 
   bool portalRequested = g_cfg.nets.empty() && !g_cfg.noPortal;
   if ((rt::hw::keyMask() & 0b101) == 0b101) {
