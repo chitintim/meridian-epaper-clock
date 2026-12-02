@@ -260,27 +260,21 @@ PartHashes partHashes(const Scene& s) {
 UpdatePlan planUpdate(const Ledger& led, const PartHashes& now, const UpdateOpts& o) {
   UpdatePlan full;
   if (o.forceFull) { full.why = "full refresh requested"; return full; }
-  if (!o.partialEnabled || !led.valid || (o.needRetained && !led.retained)) {
+  if (!o.partialEnabled || !led.valid || (o.needRetained && !led.retained) || led.lastFullEpoch <= 0 || o.nowEpoch <= 0 ||
+      o.nowEpoch < led.lastFullEpoch || o.nowEpoch - led.lastFullEpoch >= o.fullEverySec ||
+      (o.maxPartials > 0 && led.partialsSinceFull >= o.maxPartials) || led.lastDrawEpoch <= 0 || o.nowEpoch < led.lastDrawEpoch ||
+      o.nowEpoch - led.lastDrawEpoch > kLongSleepSec) {
     full.why = "full refresh required by panel policy"; return full;
   }
   uint8_t mask = 0;
   if (now.clock != led.on.clock) mask |= kPartClock;
   if (now.period != led.on.period) mask |= kPartPeriod;
+  const bool rest = now.rest != led.on.rest;
   UpdatePlan p;
   if (o.clockOnly) {
     if (!mask) { p.nothing = true; p.region = "clock"; p.why = "clock unchanged"; return p; }
     p.partial = true; p.parts = mask; p.win = mask & kPartPeriod ? kRegionPeriodClock : kRegionClock;
-    p.region = mask & kPartPeriod ? "period+clock" : "clock"; p.why = "minute clock; cleanup deferred to a regular wake"; return p;
-  }
-  if (led.lastFullEpoch <= 0 || o.nowEpoch <= 0 || o.nowEpoch < led.lastFullEpoch || o.nowEpoch - led.lastFullEpoch >= o.fullEverySec ||
-      (o.maxPartials > 0 && led.partialsSinceFull >= o.maxPartials) || led.lastDrawEpoch <= 0 || o.nowEpoch < led.lastDrawEpoch ||
-      o.nowEpoch - led.lastDrawEpoch > kLongSleepSec) {
-    full.why = "full refresh required by panel policy"; return full;
-  }
-  const bool rest = now.rest != led.on.rest;
-  if (rest && o.dynamicOnly) {
-    p.partial = true; p.two = true; p.parts = kPartRest; p.win = kRegionDynamicTop; p.win2 = kRegionDynamicBottom;
-    p.region = "dynamic"; p.why = "weather or sensor content changed"; return p;
+    p.region = mask & kPartPeriod ? "period+clock" : "clock"; p.why = "minute clock"; return p;
   }
   if (rest) { full.why = "non-clock content changed"; return full; }
   if (!mask) { p.nothing = true; p.region = "none"; p.why = "unchanged"; return p; }

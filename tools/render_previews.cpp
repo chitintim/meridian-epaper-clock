@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
   dynamic.needRetained = false;
   dynamic.nowEpoch = now + 60;
   UpdatePlan regions = planUpdate(ledger, partHashes(buildScene(later)), dynamic);
-  if (!regions.partial || !regions.two || regions.region != std::string("dynamic")) return 9;
-  printf("Rendered home, settings, and Wi-Fi setup. Clock and two-region update plans verified.\n");
+  if (regions.partial) return 9;
+  printf("Rendered home, settings, and Wi-Fi setup. Clock-window and stable full-dynamic update plans verified.\n");
   return 0;
 }

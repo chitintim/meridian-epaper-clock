@@ -173,7 +173,7 @@ void showHome(bool force = false) {
   eink::UpdateOpts opts = eink::panelOpts();
   opts.nowEpoch = nowEpoch();
   opts.forceFull = force || !g_rt.ledger.valid;
-  opts.dynamicOnly = !opts.forceFull;
+  opts.dynamicOnly = false;
   const eink::DrawInfo info = eink::updateAfterDeepSleep(model, previous, g_rt.ledger, opts, true);
   logf("display", "%s: %s (%lu ms)", info.nothing ? "unchanged" : info.partial ? info.region : "full", info.why, (unsigned long)info.ms);
   if (!info.nothing) rememberModel(model);

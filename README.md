@@ -88,7 +88,7 @@ The UTC offset is independent of weather location. Hong Kong is `+8`. Fixed UTC 
 - The RTC keeps time while the ESP32 deep-sleeps.
 - A minute wake writes both the complete previous image and the complete new image to the panel controller, then refreshes only the clock window. This prevents random pixels outside the window.
 - Weather, indoor readings, and battery changes use separate top and bottom regional windows with the same old/new image rebase.
-- Full refreshes occur after flashing or settings, when panel history is unknown, and every six hours on a scheduled `:00` / `:30` wake. Minute wakes never promote themselves to full refreshes.
+- Full refreshes occur after flashing or settings, when panel history is unknown, every 30 minutes or 30 windows, and for non-clock content changes. These are required by the currently proven stable panel policy.
 - Weather is fetched hourly. Indoor readings are sampled hourly by day and every six hours at night; battery is displayed in 5% steps.
 - Wi-Fi is turned off between requests.
 
@@ -103,7 +103,7 @@ python3 -m pip install Pillow
 tools/render_previews.sh
 ```
 
-The command also checks that a minute change selects the clock window and that dynamic content selects two regional windows.
+The command also checks that a minute change selects the clock window and that dynamic content selects the stable full-refresh path.
 
 ## Project layout
 
