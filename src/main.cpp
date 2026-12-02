@@ -180,7 +180,7 @@ void showHome(bool force = false) {
 }
 
 void minuteWake() {
-  mc::ScreenModel model = currentModel();
+  mc::ScreenModel model = currentModel(g_rt.drawnBattery);
   const mc::ScreenModel previous = previousModel();
   eink::UpdateOpts opts = eink::panelOpts();
   opts.clockOnly = true; opts.nowEpoch = nowEpoch();
