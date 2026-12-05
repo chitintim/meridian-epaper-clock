@@ -113,7 +113,7 @@ std::vector<Attempt> planRest(int count, const bool* visible, uint32_t usedMs, c
 }
 
 uint8_t requiredFails(uint8_t level) {
-  static const uint8_t k[] = {3, 12, 36, 96};
+  static const uint8_t k[] = {12, 96, 192, 255};
   return k[level > 3 ? 3 : level];
 }
 

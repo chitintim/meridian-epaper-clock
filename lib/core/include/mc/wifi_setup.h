@@ -73,9 +73,7 @@ struct SetupInputs {
   bool noPortal = false;         // config switch: never auto-start
   int batteryPct = -1;           // -1 unknown
 };
-// Consecutive failed attempts needed before the next automatic setup session: 3 (the first three wakes, about 15 min), then 12, 36, 96 -
-// attempts back off to every other wake once offline (P2), so that is roughly 2 h, 6 h and 16 h by day. Keeps a long router outage from
-// draining the battery with 15-minute access-point sessions.
+// Failed wakes before automatic setup: 12 initially, then 96, 192 and 255. First-boot setup is immediate and manual setup is always available.
 uint8_t requiredFails(uint8_t backoffLevel);
 SetupWhy decideSetup(const SetupInputs& in);
 
